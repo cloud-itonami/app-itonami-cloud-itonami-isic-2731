@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2731
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.fibreopticcableplantoperations.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2731")
+  (:iri-base "https://itonami.cloud/ns/fibre-optic-cable-plant-operations#")
+
+  (class :fibre-optic-cable-plant-operations/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/productType :fibre-optic-cable-plant-operations/attenuationDbPerKm :fibre-optic-cable-plant-operations/quantity :fibre-optic-cable-plant-operations/defectRate :fibre-optic-cable-plant-operations/startedAt :fibre-optic-cable-plant-operations/completedAt])
+    (:invariant "The advisor must never directly control draw-tower or cabling-line hardware; it only proposes and coordinates operations through the Governo")
+    (:meaning "Autonomous LLM advisor that coordinates back-office plant operations for ISIC 2731 fibre-optic-cable manufacture."))
+
+  (class :fibre-optic-cable-plant-operations/PlantEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/equipmentName :fibre-optic-cable-plant-operations/equipmentCategory :fibre-optic-cable-plant-operations/lastMaintenanceAt :fibre-optic-cable-plant-operations/isOperational])
+    (:invariant "Every governor decision must be recorded as an append-only AuditLedgerEntry before any downstream action is permitted.")
+    (:meaning "Independent governance layer that validates, approves, or rejects advisor proposals and enforces operational policy."))
+
+  (class :fibre-optic-cable-plant-operations/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/scheduledAt :fibre-optic-cable-plant-operations/completedAt :fibre-optic-cable-plant-operations/maintenanceType :fibre-optic-cable-plant-operations/notes])
+    (:invariant "A ProductionBatch cannot have a completedAt timestamp earlier than its startedAt timestamp, and defectRate must be in the range [0.0, 1.0].")
+    (:meaning "Enforces data-integrity constraints on production batch records."))
+
+  (class :fibre-optic-cable-plant-operations/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/concernDescription :fibre-optic-cable-plant-operations/severity :fibre-optic-cable-plant-operations/flaggedAt :fibre-optic-cable-plant-operations/resolvedAt :fibre-optic-cable-plant-operations/isResolved])
+    (:invariant "A SafetyConcern with severity 'critical' or 'high' must be resolved within 24 hours of flaggedAt, or an automatic escalation entry is append")
+    (:meaning "Governs the lifecycle and escalation path of safety concerns."))
+
+  (class :fibre-optic-cable-plant-operations/CableReelShipment
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/destination :fibre-optic-cable-plant-operations/reelCount :fibre-optic-cable-plant-operations/shippedAt :fibre-optic-cable-plant-operations/totalWeightKg])
+    (:invariant "A CableReelShipment must reference at least one ProductionBatch via the shippedFromBatch link; orphan shipments without a source batch are r")
+    (:meaning "Ensures that cable reel shipments are traceable back to their source production batches."))
+
+  (class :fibre-optic-cable-plant-operations/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:fibre-optic-cable-plant-operations/DomainGovernedArtifact])
+    (:primary-key :fibre-optic-cable-plant-operations/entityId)
+    (:required [:fibre-optic-cable-plant-operations/entityId :fibre-optic-cable-plant-operations/actionDescription :fibre-optic-cable-plant-operations/actorId :fibre-optic-cable-plant-operations/occurredAt :fibre-optic-cable-plant-operations/isImmutable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only record in the immutable audit ledger capturing every governor decision and operator action."))
+
+  (relation :fibre-optic-cable-plant-operations/producedInBatch
+    (:from :fibre-optic-cable-plant-operations/PlantEquipment)
+    (:to :fibre-optic-cable-plant-operations/ProductionBatch)
+    (:foreign-key :fibre-optic-cable-plant-operations/entityId))
+
+  (relation :fibre-optic-cable-plant-operations/scheduledForEquipment
+    (:from :fibre-optic-cable-plant-operations/MaintenanceSchedule)
+    (:to :fibre-optic-cable-plant-operations/PlantEquipment)
+    (:foreign-key :fibre-optic-cable-plant-operations/entityId))
+
+  (relation :fibre-optic-cable-plant-operations/flaggedOnEquipment
+    (:from :fibre-optic-cable-plant-operations/SafetyConcern)
+    (:to :fibre-optic-cable-plant-operations/PlantEquipment)
+    (:foreign-key :fibre-optic-cable-plant-operations/entityId))
+
+  (relation :fibre-optic-cable-plant-operations/shippedFromBatch
+    (:from :fibre-optic-cable-plant-operations/CableReelShipment)
+    (:to :fibre-optic-cable-plant-operations/ProductionBatch)
+    (:foreign-key :fibre-optic-cable-plant-operations/entityId))
+
+  (relation :fibre-optic-cable-plant-operations/auditedByLedger
+    (:from :fibre-optic-cable-plant-operations/AuditLedgerEntry)
+    (:to :fibre-optic-cable-plant-operations/ProductionBatch)
+    (:foreign-key :fibre-optic-cable-plant-operations/entityId))
+
+  (action :fibre-optic-cable-plant-operations/log-production-batch
+    (:target :fibre-optic-cable-plant-operations/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update a production batch record with product type, attenuation, quantity, and defect-rate data."))
+
+  (action :fibre-optic-cable-plant-operations/schedule-equipment-maintenance
+    (:target :fibre-optic-cable-plant-operations/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new maintenance schedule entry for a piece of plant equipment."))
+
+  (action :fibre-optic-cable-plant-operations/flag-safety-concern
+    (:target :fibre-optic-cable-plant-operations/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern against plant operations or equipment."))
+
+  (action :fibre-optic-cable-plant-operations/dispatch-cable-reel-shipment
+    (:target :fibre-optic-cable-plant-operations/CableReelShipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record an outbound shipment of finished cable reels to a destination."))
+
+  (action :fibre-optic-cable-plant-operations/append-audit-ledger-entry
+    (:target :fibre-optic-cable-plant-operations/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the audit ledger recording a governor decision or operator action."))
+
+)
